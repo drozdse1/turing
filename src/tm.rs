@@ -79,22 +79,22 @@ pub struct State<T> {
 
 impl TuringMachine<char> {
     pub fn init() -> TuringMachine<char> {
-        let mut _states = HashSet::new();
-        _states.insert(State {
+        let mut states = HashSet::new();
+        states.insert(State {
             name: "q1",
             tape_symbol: '0',
             write_symbol: '1',
             move_tape: TapeMove::Left,
             next_state: "q2",
         });
-        _states.insert(State {
+        states.insert(State {
             name: "q2",
             tape_symbol: '0',
             write_symbol: '1',
             move_tape: TapeMove::Right,
             next_state: "q2",
         });
-        _states.insert(State {
+        states.insert(State {
             name: "q3",
             tape_symbol: '0',
             write_symbol: '1',
@@ -102,19 +102,18 @@ impl TuringMachine<char> {
             next_state: "q3",
         });
 
-        let _tm: TuringMachine<char> = Self {
+        Self {
             blank_symbol: '_',
             input_symbols: vec!['1', '0'],
             tape_symbols: vec!['0', '1', '_'],
-            states: _states,
+            states,
             current_state: "q1",
             tape: HashMap::new(),
             current_position: 0,
             final_states: vec!["q3"],
             waiting_ms: time::Duration::from_millis(50),
             clean_screen: true,
-        };
-        return _tm;
+        }
     }
 
     pub fn new(
@@ -126,82 +125,76 @@ impl TuringMachine<char> {
         final_states: Vec<&'static str>,
         initial_tape: &'static str,
     ) -> TuringMachine<char> {
-        let mut _states = HashSet::new();
+        let states_set: HashSet<_> = states.iter().copied().collect();
 
-        // build hashset based on array
-        for state in states {
-            _states.insert(*state);
-        }
-
-        let mut _tm: TuringMachine<char> = Self {
-            blank_symbol: blank_symbol,
-            input_symbols: input_symbols,
-            tape_symbols: tape_symbols,
-            states: _states,
+        let mut tm = Self {
+            blank_symbol,
+            input_symbols,
+            tape_symbols,
+            states: states_set,
             current_state: inital_state,
             tape: HashMap::new(),
             current_position: 0,
-            final_states: final_states,
+            final_states,
             waiting_ms: time::Duration::from_millis(50),
             clean_screen: true,
         };
 
-        _tm.init_tape(initial_tape);
+        tm.init_tape(initial_tape);
 
-        return _tm;
+        tm
     }
 
     pub fn status(&self, seperator: bool, detailed: bool) -> String {
         let seperator_char = "=";
-        let mut result = String::from("");
+        let mut result = String::new();
 
         if seperator {
-            result = result + &format!("{}\n", seperator_char.repeat(self.length() + 1));
+            result.push_str(&format!("{}\n", seperator_char.repeat(self.length() + 1)));
         }
 
-        result = result + &format!("{}\n", self.show_tape());
+        result.push_str(&format!("{}\n", self.show_tape()));
         if self.current_position < 0 {
-            result = result + &format!("\n");
+            result.push('\n');
         } else {
-            result = result
-                + &format!(
-                    "{}{}\n",
-                    String::from(" ").repeat(self.relative_position()),
-                    "^"
-                );
+            result.push_str(&format!(
+                "{}{}\n",
+                " ".repeat(self.relative_position()),
+                "^"
+            ));
         }
 
         if detailed {
-            result = result
-                + &format!(
-                    "State:'{}, Pos: '{}, Next State:{}, Relative Pos.{}'\n",
-                    self.current_state,
-                    self.current_position,
-                    self.transition(),
-                    self.relative_position()
-                );
+            result.push_str(&format!(
+                "State:'{}, Pos: '{}, Next State:{}, Relative Pos.{}'\n",
+                self.current_state,
+                self.current_position,
+                self.transition(),
+                self.relative_position()
+            ));
         }
         if seperator {
-            result = result + &format!("{}\n", seperator_char.repeat(self.length() + 1));
+            result.push_str(&format!("{}\n", seperator_char.repeat(self.length() + 1)));
         }
 
-        return result;
+        result
     }
 
-    /* returns the length of the TM tape */
+    /// Returns the length of the TM tape
     pub fn length(&self) -> usize {
-        return (self.tape.keys().max().unwrap_or(&0) - self.tape.keys().min().unwrap_or(&0))
-            as usize;
+        let min = self.tape.keys().min().unwrap_or(&0);
+        let max = self.tape.keys().max().unwrap_or(&0);
+        (max - min) as usize
     }
 
     fn init_tape(&mut self, tape_string: &str) {
         self.tape = HashMap::new();
-        let mut _current_position = 0;
+        let mut current_position = 0;
 
         for symbol in tape_string.chars() {
             if self.input_symbols.contains(&symbol) {
-                self.tape.insert(_current_position, symbol);
-                _current_position += 1;
+                self.tape.insert(current_position, symbol);
+                current_position += 1;
             }
         }
     }
@@ -231,11 +224,9 @@ impl TuringMachine<char> {
         let write_symbol = current_state.write_symbol;
         let tape_move = current_state.move_tape;
 
-        // alter machine == begin
         self.current_state = next_state;
         self.write_head(write_symbol);
         self.move_head(tape_move);
-        // alter machine == end
 
         if self.final_states.contains(&self.current_state) {
             return false;
@@ -254,23 +245,19 @@ impl TuringMachine<char> {
 
         print!("{}", self.status(true, true));
 
-        return true;
+        true
     }
 
     fn state(&self, name: &'static str, tape_symbol: char) -> &State<char> {
-        // todo: currently need to create an complete State object for indexing hashset
-        let state = self.states.get(&State {
-            name: name,
-            tape_symbol: tape_symbol,
+        // Note: currently need to create a complete State object for indexing hashset
+        self.states.get(&State {
+            name,
+            tape_symbol,
             write_symbol: '0',
             move_tape: TapeMove::Left,
             next_state: "q3",
-        });
-
-        match state {
-            Some(item) => return item,
-            None => panic!("State:'{}' not found for '{}'", name, tape_symbol),
-        }
+        })
+        .unwrap_or_else(|| panic!("State:'{}' not found for '{}'", name, tape_symbol))
     }
 
     fn transition(&self) -> &'static str {
@@ -279,38 +266,31 @@ impl TuringMachine<char> {
         log::debug!("Current state: [{}]", self.current_state);
         log::debug!("Current symbol: [{}]", current_symbol);
 
-        let state = self.state(self.current_state, current_symbol);
-
-        return state.next_state;
+        self.state(self.current_state, current_symbol).next_state
     }
-
-    pub fn print_tape_status(&self) {}
 
     pub fn run(&mut self) -> &'static str {
         while self.step() {
             thread::sleep(self.waiting_ms);
         }
 
-        return self.current_state;
+        self.current_state
     }
 
     pub fn show_tape(&self) -> String {
-        let mut result = String::new();
-
+        let min_pos = self.tape.keys().min().unwrap_or(&0);
         let max_pos = self.tape.keys().max().unwrap_or(&0);
 
-        let min_pos = self.tape.keys().min().unwrap_or(&0);
-
-        // iiterate through min to max position
+        let mut result = String::new();
         for pos in *min_pos..=*max_pos {
             result.push(*self.tape.get(&pos).unwrap_or(&self.blank_symbol))
         }
 
-        return result;
+        result
     }
 
     pub fn relative_position(&self) -> usize {
-        return (self.current_position - self.tape.keys().min().unwrap_or(&0)) as usize;
+        (self.current_position - self.tape.keys().min().unwrap_or(&0)) as usize
     }
 }
 
@@ -318,7 +298,6 @@ impl TuringMachine<char> {
 mod tests {
     use crate::tm::State;
     use crate::tm::{TapeMove, TuringMachine};
-    use std::collections::HashSet;
 
     #[test]
     fn test1() {

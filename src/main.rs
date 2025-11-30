@@ -2,8 +2,7 @@ pub mod tm;
 
 
 fn main() {
-
-    let _states = [
+    let states = [
         tm::State { name: "q0",  tape_symbol: '0', write_symbol: 'x', move_tape: tm::TapeMove::Right, next_state: "q1"  },
         tm::State { name: "q0",  tape_symbol: 'x', write_symbol: 'x', move_tape: tm::TapeMove::Left,  next_state: "q10" },
         tm::State { name: "q1",  tape_symbol: '0', write_symbol: '0', move_tape: tm::TapeMove::Right, next_state: "q1"  },
@@ -33,9 +32,9 @@ fn main() {
 
     let mut test = tm::TuringMachine::new(
         ' ',
-        vec!('0', 'x', '='),
-        vec!('0', '1', 'x', '='),
-        &_states,
+        vec!['0', 'x', '='],
+        vec!['0', '1', 'x', '='],
+        &states,
         "q0",
         vec!("q12"),
         "0000x00000="
